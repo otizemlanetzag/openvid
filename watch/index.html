@@ -43,11 +43,12 @@ function normalisePage(value){return decodeURIComponent(value||"").replace(/^\.\
    const media=document.createElement("video");media.controls=true;media.playsInline=true;media.preload="metadata";
    const src=document.createElement("source");src.src=source;src.type="video/mp4";media.appendChild(src);media.append("Your browser does not support HTML video.");
    media.addEventListener("loadedmetadata",()=>{if(initialTime>0)media.currentTime=Math.min(initialTime,Number.isFinite(media.duration)?media.duration:initialTime);});
-   media.addEventListener("timeupdate",()=>{const current=Math.floor(media.currentTime);if(current>0){const url=new URL(location.href);url.searchParams.set("time",String(current));history.replaceState(null,"",url);}});
+   let lastTime=-1;media.addEventListener("timeupdate",()=>{const current=Math.floor(media.currentTime);if(current!==lastTime){lastTime=current;const url=new URL(location.href);url.searchParams.set("time",String(current));history.replaceState(null,"",url);}});
    player.replaceChildren(media);
   }
   const download=document.createElement("a");download.className="button";download.href=source;download.textContent="Open / download source";download.target="_blank";download.rel="noopener noreferrer";actions.appendChild(download);
-  const back=document.createElement("a");back.className="button";back.href="../search.html";back.textContent="Search videos";actions.appendChild(back);
+  const copy=document.createElement("button");copy.className="button";copy.textContent="Copy link at current time";copy.addEventListener("click",async()=>{const media=player.querySelector("video"),url=new URL(location.href);if(media)url.searchParams.set("time",String(Math.floor(media.currentTime)));try{await navigator.clipboard.writeText(url.href);copy.textContent="Link copied";}catch(e){status.textContent=url.href;}});actions.appendChild(copy);
+  const back=document.createElement("a");back.className="button";back.href="../"+(video.category||"index.html")+"/index.html";back.textContent="Back to collection";actions.appendChild(back);
  }catch(error){title.textContent="Video unavailable";player.replaceChildren();status.textContent=error.message;}
 })();
 </script>
