@@ -53,7 +53,7 @@
     const videos = [];
     const grouped = new Map();
     for (const collection of collections) {
-      const folder = collection.path.includes("/") ? collection.path.slice(0, collection.path.lastIndexOf("/")) : "";
+      const folder = collection.path.includes("/") ? collection.path.slice(0, collection.path.lastIndexOf("/")) : "__root__";
       const collectionName = folder ? displayName(folder) : "Videos";
       for (const video of collection.videos) {
         const item = { ...video, collection: folder, collectionName, csv: collection.path };
