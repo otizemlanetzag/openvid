@@ -69,8 +69,7 @@
     return "/watch/?video=" + encodeURIComponent(video.url) + (time > 0 ? "&time=" + Math.floor(time) : "");
   }
   function collectionUrl(path) {
-    if (path === "__root__") return "/videos/index.html";
-    return "/" + path.split("/").map(encodeURIComponent).join("/") + "/index.html";
+    return "/collection/?path=" + encodeURIComponent(path);
   }
   function collectionForCurrentPage(catalog) {
     const current = normalPath(location.pathname.replace(/\/index\.html$/i, ""));
