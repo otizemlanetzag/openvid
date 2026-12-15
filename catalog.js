@@ -54,7 +54,7 @@
     const grouped = new Map();
     for (const collection of collections) {
       const folder = collection.path.includes("/") ? collection.path.slice(0, collection.path.lastIndexOf("/")) : "__root__";
-      const collectionName = folder ? displayName(folder) : "Videos";
+      const collectionName = folder === "__root__" ? "Videos" : displayName(folder);
       for (const video of collection.videos) {
         const item = { ...video, collection: folder, collectionName, csv: collection.path };
         videos.push(item);
@@ -62,18 +62,19 @@
         grouped.get(folder).push(item);
       }
     }
-    return { videos, collections: [...grouped.entries()].map(([path, items]) => ({ path, name: path ? displayName(path) : "Videos", videos: items })) };
+    return { videos, collections: [...grouped.entries()].map(([path, items]) => ({ path, name: path === "__root__" ? "Videos" : displayName(path), videos: items })) };
   }
 
   function watchUrl(video, time = 0) {
     return "/watch/?video=" + encodeURIComponent(video.url) + (time > 0 ? "&time=" + Math.floor(time) : "");
   }
   function collectionUrl(path) {
+    if (path === "__root__") return "/videos/index.html";
     return "/" + path.split("/").map(encodeURIComponent).join("/") + "/index.html";
   }
   function collectionForCurrentPage(catalog) {
     const current = normalPath(location.pathname.replace(/\/index\.html$/i, ""));
-    return catalog.collections.find(item => normalPath(item.path) === current);
+    return catalog.collections.find(item => item.path === "__root__" ? current === "videos" : normalPath(item.path) === current);
   }
   function renderCollections(target, catalog) {
     target.replaceChildren();
