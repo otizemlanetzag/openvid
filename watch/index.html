@@ -22,23 +22,25 @@ video,iframe{display:block;width:100%;aspect-ratio:16/9;max-height:72vh;backgrou
 <main class="player" id="player"><p class="message">Loading video…</p></main>
 <div class="actions" id="actions"></div>
 <p class="message" id="status" role="status"></p>
+<script src="../catalog.js"></script>
 <script>
-function parseCSVLine(line){const fields=[];let field="",quoted=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&quoted&&line[i+1]==='"'){field+='"';i++;}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){fields.push(field);field="";}else field+=c;}fields.push(field);return fields;}
-async function loadVideos(){const response=await fetch("../videos.csv",{cache:"no-store"});if(!response.ok)throw Error("Could not load videos.csv");const lines=(await response.text()).trim().split(/\r?\n/);const headers=parseCSVLine(lines.shift()).map(x=>x.trim());return lines.filter(x=>x.trim()).map(line=>{const values=parseCSVLine(line),item={};headers.forEach((h,i)=>item[h]=(values[i]||"").trim());return item;});}
-function normalisePage(value){return decodeURIComponent(value||"").replace(/^\.\//,"").replace(/^\//,"").replace(/\/$/,"").toLowerCase();}
+
 (async()=>{
- const params=new URLSearchParams(location.search),requested=params.get("video")||"",initialTime=Math.max(0,Number(params.get("time"))||0);
+ const params=new URLSearchParams(location.search);
+ const requested=params.get("video")||"";
+ const initialTime=Math.max(0,Number(params.get("time"))||0);
  const title=document.getElementById("title"),player=document.getElementById("player"),actions=document.getElementById("actions"),status=document.getElementById("status");
  if(!requested){title.textContent="No video selected";player.replaceChildren();status.textContent="Choose a video from a collection or search.";return;}
  try{
-  const videos=await loadVideos(),key=normalisePage(requested);
-  const video=videos.find(v=>normalisePage(v.page)===key||normalisePage(v.page).split("/").pop()===key||v.name.toLowerCase()===requested.toLowerCase()||v.url===requested);
-  if(!video)throw Error("Video not found. Check the video link and try again.");
-  title.textContent=video.name+" — OpenVID";document.title=video.name+" — OpenVID";
-  const source=video.url||video.video_url||"";
+  const catalog=await OpenVIDCatalog.load();
+  const video=catalog.videos.find(v=>v.url===requested||v.name.toLowerCase()===requested.toLowerCase());
+  if(!video)throw Error("Video not found in any CSV file on the site.");
+  title.textContent=video.name;document.title=video.name+" — OpenVID";
+  const source=video.url;
   if(/archive\.org\/details\//i.test(source)){
-   const id=source.split("/details/")[1].split(/[?#]/)[0],frame=document.createElement("iframe");frame.src="https://archive.org/embed/"+encodeURIComponent(id);frame.title=video.name;frame.allow="fullscreen";player.replaceChildren(frame);
-   if(initialTime>0)status.textContent="This source does not support automatic seeking from OpenVID.";
+   const id=source.split("/details/")[1].split(/[?#]/)[0];
+   const frame=document.createElement("iframe");frame.src="https://archive.org/embed/"+encodeURIComponent(id);frame.title=video.name;frame.allow="autoplay; fullscreen";frame.allowFullscreen=true;player.replaceChildren(frame);
+   if(initialTime>0)status.textContent="This embedded Archive.org player may not support automatic seeking.";
   }else{
    const media=document.createElement("video");media.controls=true;media.playsInline=true;media.preload="metadata";
    const src=document.createElement("source");src.src=source;src.type="video/mp4";media.appendChild(src);media.append("Your browser does not support HTML video.");
@@ -48,8 +50,8 @@ function normalisePage(value){return decodeURIComponent(value||"").replace(/^\.\
   }
   const download=document.createElement("a");download.className="button";download.href=source;download.textContent="Open / download source";download.target="_blank";download.rel="noopener noreferrer";actions.appendChild(download);
   const copy=document.createElement("button");copy.className="button";copy.textContent="Copy link at current time";copy.addEventListener("click",async()=>{const media=player.querySelector("video"),url=new URL(location.href);if(media)url.searchParams.set("time",String(Math.floor(media.currentTime)));try{await navigator.clipboard.writeText(url.href);copy.textContent="Link copied";}catch(e){status.textContent=url.href;}});actions.appendChild(copy);
-  const back=document.createElement("a");back.className="button";back.href="../"+(video.category||"index.html")+"/index.html";back.textContent="Back to collection";actions.appendChild(back);
- }catch(error){title.textContent="Video unavailable";player.replaceChildren();status.textContent=error.message;}
+  const back=document.createElement("a");back.className="button";back.href=OpenVIDCatalog.collectionUrl(video.collection);back.textContent="Back to "+video.collectionName;actions.appendChild(back);
+ }catch(error){title.textContent="Video unavailable";player.replaceChildren();status.textContent=error.message;console.error(error);}
 })();
 </script>
 </body>
