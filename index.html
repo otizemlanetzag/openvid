@@ -15,7 +15,7 @@ body{min-height:100vh;margin:0;padding:24px;background:#f5f5f5;color:#202124;fon
 .site-search input{min-width:0;flex:1;padding:12px 14px;border:1px solid #b7c8d5;border-radius:9px;font:inherit}
 .site-search button{padding:12px 18px;border:0;border-radius:9px;background:#168bd2;color:#fff;font:inherit;font-weight:bold;cursor:pointer}
 .collections{display:flex;justify-content:center;align-items:stretch;flex-wrap:wrap;gap:18px;width:min(100%,900px)}
-.collection{display:flex;align-items:center;justify-content:center;gap:10px;width:200px;min-height:60px;padding:12px;border-radius:30px;text-decoration:none;color:#111;font-weight:bold;font-size:18px;box-shadow:0 4px 8px #0003;transition:transform .2s,filter .2s}
+.collection{background:#fff;display:flex;align-items:center;justify-content:center;gap:10px;width:200px;min-height:60px;padding:12px;border-radius:30px;text-decoration:none;color:#111;font-weight:bold;font-size:18px;box-shadow:0 4px 8px #0003;transition:transform .2s,filter .2s}
 .collection:hover{transform:translateY(-2px);filter:brightness(.95)}
 .popeye{background:#fc0}.looney{background:#b8e5ff}.betty{background:#ffb6d9}
 .popeye-icon{width:30px;height:30px;background:url('https://archive.org/download/popeye-photo/Duck-ai-image-2026-10-21-19-16.jpeg') center/contain no-repeat}
@@ -28,8 +28,7 @@ body{min-height:100vh;margin:0;padding:24px;background:#f5f5f5;color:#202124;fon
 <body>
 <form class="site-search" action="./search.html" method="get" role="search"><input type="search" name="q" placeholder="Search videos..." aria-label="Search videos" required><button type="submit">Search</button></form>
 <main class="collections" aria-label="Video collections">
-<a href="./popeye/index.html" class="collection popeye"><span class="popeye-icon" aria-hidden="true"></span>Popeye</a>
-<a href="./looney-tunes/index.html" class="collection looney">LOONEY TUNES</a>\n<a href="./betty-boop/index.html" class="collection betty">BETTY BOOP</a>
+<div id="csv-collections" class="collections" aria-live="polite"><p>Discovering video collections…</p></div>
 <section class="intro">
 <h1>OpenVID</h1>
 <p>Watch and download classic and other public-domain videos for free, without registering. OpenVID is an open-source video player and collection.</p>
@@ -37,5 +36,7 @@ body{min-height:100vh;margin:0;padding:24px;background:#f5f5f5;color:#202124;fon
 </section>
 </main>
 <footer class="footer"><a class="github-link" href="https://github.com/otizemlanetzag/openvid" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a><a href="./terms.html">Terms of Use</a><a href="./privacy.html">Privacy Policy</a><a href="./guidelines.html">Submission Guidelines</a></footer>
+<script src="./catalog.js"></script>
+<script>OpenVIDCatalog.load().then(catalog=>OpenVIDCatalog.renderCollections(document.getElementById("csv-collections"),catalog)).catch(error=>{document.getElementById("csv-collections").textContent=error.message;});</script>
 </body>
 </html>
