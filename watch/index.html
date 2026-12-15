@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Watch videos on OpenVID.">
+<title>Watch — OpenVID</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:20px;background:#fcf9f2;color:#172f4d;font-family:Arial,sans-serif;display:flex;align-items:center;flex-direction:column;gap:18px}
+header{width:min(100%,1000px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+a{color:#1769aa}.brand{font-weight:bold;font-size:1.25rem;text-decoration:none}
+h1{font-size:clamp(1.3rem,3vw,2rem);text-align:center;overflow-wrap:anywhere;margin:0}
+.player{width:min(100%,1000px);background:#cfe2f2;border:1px solid #aab8c2;box-shadow:0 4px 16px #00000012}
+video,iframe{display:block;width:100%;aspect-ratio:16/9;max-height:72vh;background:#101820;border:0}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.button{padding:10px 15px;border-radius:8px;background:#1769aa;color:white;text-decoration:none;border:0;font-weight:bold;cursor:pointer}
+.message{width:min(100%,800px);text-align:center;color:#536575}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../index.html">OpenVID</a><a href="../search.html">Search videos</a></header>
+<h1 id="title">Loading video…</h1>
+<main class="player" id="player"><p class="message">Loading video…</p></main>
+<div class="actions" id="actions"></div>
+<p class="message" id="status" role="status"></p>
+<script>
+function parseCSVLine(line){const fields=[];let field="",quoted=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&quoted&&line[i+1]==='"'){field+='"';i++;}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){fields.push(field);field="";}else field+=c;}fields.push(field);return fields;}
+async function loadVideos(){const response=await fetch("../videos.csv",{cache:"no-store"});if(!response.ok)throw Error("Could not load videos.csv");const lines=(await response.text()).trim().split(/\r?\n/);const headers=parseCSVLine(lines.shift()).map(x=>x.trim());return lines.filter(x=>x.trim()).map(line=>{const values=parseCSVLine(line),item={};headers.forEach((h,i)=>item[h]=(values[i]||"").trim());return item;});}
+function normalisePage(value){return decodeURIComponent(value||"").replace(/^\.\//,"").replace(/^\//,"").replace(/\/$/,"").toLowerCase();}
+(async()=>{
+ const params=new URLSearchParams(location.search),requested=params.get("video")||"",initialTime=Math.max(0,Number(params.get("time"))||0);
+ const title=document.getElementById("title"),player=document.getElementById("player"),actions=document.getElementById("actions"),status=document.getElementById("status");
+ if(!requested){title.textContent="No video selected";player.replaceChildren();status.textContent="Choose a video from a collection or search.";return;}
+ try{
+  const videos=await loadVideos(),key=normalisePage(requested);
+  const video=videos.find(v=>normalisePage(v.page)===key||normalisePage(v.page).split("/").pop()===key||v.name.toLowerCase()===requested.toLowerCase()||v.url===requested);
+  if(!video)throw Error("Video not found. Check the video link and try again.");
+  title.textContent=video.name+" — OpenVID";document.title=video.name+" — OpenVID";
+  const source=video.url||video.video_url||"";
+  if(/archive\.org\/details\//i.test(source)){
+   const id=source.split("/details/")[1].split(/[?#]/)[0],frame=document.createElement("iframe");frame.src="https://archive.org/embed/"+encodeURIComponent(id);frame.title=video.name;frame.allow="fullscreen";player.replaceChildren(frame);
+   if(initialTime>0)status.textContent="This source does not support automatic seeking from OpenVID.";
+  }else{
+   const media=document.createElement("video");media.controls=true;media.playsInline=true;media.preload="metadata";
+   const src=document.createElement("source");src.src=source;src.type="video/mp4";media.appendChild(src);media.append("Your browser does not support HTML video.");
+   media.addEventListener("loadedmetadata",()=>{if(initialTime>0)media.currentTime=Math.min(initialTime,Number.isFinite(media.duration)?media.duration:initialTime);});
+   media.addEventListener("timeupdate",()=>{const current=Math.floor(media.currentTime);if(current>0){const url=new URL(location.href);url.searchParams.set("time",String(current));history.replaceState(null,"",url);}});
+   player.replaceChildren(media);
+  }
+  const download=document.createElement("a");download.className="button";download.href=source;download.textContent="Open / download source";download.target="_blank";download.rel="noopener noreferrer";actions.appendChild(download);
+  const back=document.createElement("a");back.className="button";back.href="../search.html";back.textContent="Search videos";actions.appendChild(back);
+ }catch(error){title.textContent="Video unavailable";player.replaceChildren();status.textContent=error.message;}
+})();
+</script>
+</body>
+</html>
